@@ -29,8 +29,11 @@ async function logToFile(rtt: number) {
 async function runFor24Hours() {
   const startTime = Date.now();
   const endTime = startTime + DURATION_MS;
-
-  // await logToFile('Starting 24-hour ping test to www.google.com');
+  if (USE_CSV) {
+    await appendFile(LOG_FILE, `time,epoch,ms\n`);
+  } else {
+    await appendFile(LOG_FILE, 'Starting 24-hour ping test to www.google.com\n');
+  }
 
   const ping = spawn('ping', ['www.google.com']);
   const rl = createInterface({
