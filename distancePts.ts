@@ -69,8 +69,6 @@ function toMiles (km: number) {
   return km * 0.6213712;
 }
 
-const myLoc = { lat: 40.4442, long: -79.9557 };
-
 const websites = [
   "https://www.naver.com",
   "www.linkedin.com", "www.bcm.edu",
@@ -84,7 +82,7 @@ const websites = [
 ]
 
 async function getWebsiteLocation(host: string) {
-  const ip = await resolve4(host).then(ips => ips[0]);
+  const ip = host ? await resolve4(host).then(ips => ips[0]) : "";
   const geoLoc = await fetch(`http://ip-api.com/json/${ip}`).then(response => response.json());
 
   const { lat, lon: long, country, city } = geoLoc;
@@ -92,27 +90,30 @@ async function getWebsiteLocation(host: string) {
   return {lat, long, city, country};
 }
 
-const printInfo = async (host: string, result: {average: number}) => {
+const printInfo = async (loc: {lat: number, long: number}, host: string, result: {average: number}) => {
   const { lat, long, city, country } = await getWebsiteLocation(host);
-  let dis = getDistanceFromLatLonInKm(myLoc, { lat, long });
+  let dis = getDistanceFromLatLonInKm(loc, { lat, long });
   let toMi = toMiles(dis);
 
   console.log(`\tLocation: ${city}, ${country}\n\tDistance: ${toMi.toFixed(3)}mi\n\tCoords: (${lat}, ${long})\n\tRTT: ${result.average.toFixed(5)}ms`);
 }
 
 async function runPings() {
+  // Example location: { lat: 40.4442, long: -79.9557 };
+  const myLoc = await getWebsiteLocation("");
+  console.log(`Location: (${myLoc.lat}, ${myLoc.long})`);
   for (let website of websites) {
     const host = getHostname(website);
     console.log(`${host}:`);
     const result = await pingHost(host, 15);
     if (result) {
-      await printInfo(host, result);
+      await printInfo(myLoc, host, result);
     } else {
       console.log(`Ping failed for ${host}, trying www.${host}`);
       const retry = "www." + host;
       const result = await pingHost(retry, 15);
       if (result)
-        await printInfo(retry, result);
+        await printInfo(myLoc, retry, result);
     }
   }
 }
