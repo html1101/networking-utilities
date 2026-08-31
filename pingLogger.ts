@@ -1,21 +1,36 @@
+/**
+ * To put in CSV format (easy to copy/paste into a Google Sheet)
+ * Run with: bun run pingLogger.ts -- csv
+ * 
+ * To print out the logs directly, don't add CSV argument
+ */
+
 import { spawn } from 'node:child_process';
 import { appendFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 
-const LOG_FILE = resolve('google_ping_24hr.log');
 const DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
 
-async function logToFile(message: string) {
-  const timestamp = new Date().toISOString();
-  await appendFile(LOG_FILE, `[${timestamp}] ${message}\n`);
+const USE_CSV = process.argv[2] == "csv";
+const LOG_FILE = resolve(`google_ping_24hr.${USE_CSV ? "csv" : "log"}`);
+
+async function logToFile(rtt: number) {
+  if (USE_CSV) {
+    const time = new Date().toLocaleTimeString();
+    const offset = (new Date()).getTime() / 1000;
+    await appendFile(LOG_FILE, `${time}, ${offset}, ${rtt}ms\n`);
+  } else {
+    const timestamp = new Date().toISOString();
+    await appendFile(LOG_FILE, `[${timestamp}] RTT: ${rtt}ms\n`);
+  }
 }
 
 async function runFor24Hours() {
   const startTime = Date.now();
   const endTime = startTime + DURATION_MS;
 
-  await logToFile('Starting 24-hour ping test to www.google.com');
+  // await logToFile('Starting 24-hour ping test to www.google.com');
 
   const ping = spawn('ping', ['www.google.com']);
   const rl = createInterface({
@@ -29,14 +44,15 @@ async function runFor24Hours() {
     const match = line.match(/time=(\d+(?:\.\d+)?) ms/);
     if (match) {
       const rtt = Number(match[1]);
-      await logToFile(`RTT: ${rtt}ms`);
+      await logToFile(rtt);
     }
 
     const now = Date.now();
     if (now - lastStatusTime > 300000) { // Log status every 5 minutes
       const elapsed = Math.floor((now - startTime) / 1000 / 60);
       const remaining = Math.ceil((endTime - now) / 1000 / 60);
-      await logToFile(`Status: ${elapsed} minutes elapsed, ${remaining} minutes remaining`);
+      
+      // await logToFile(`Status: ${elapsed} minutes elapsed, ${remaining} minutes remaining`);
       lastStatusTime = now;
     }
 
@@ -47,18 +63,18 @@ async function runFor24Hours() {
   });
 
   ping.stderr.on('data', async (data) => {
-    await logToFile(`Error: ${data.toString().trim()}`);
+    // await logToFile(`Error: ${data.toString().trim()}`);
   });
 
   await new Promise<void>((resolve) => {
     ping.on('close', () => {
-      logToFile('24-hour ping test completed');
+      // logToFile('24-hour ping test completed');
       resolve();
     });
   });
 }
 
 runFor24Hours().catch(error => {
-  logToFile(`Fatal error: ${error.message}`);
+  // logToFile(`Fatal error: ${error.message}`);
   process.exit(1);
 });
