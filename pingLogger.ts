@@ -11,6 +11,7 @@ import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 
 const DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+const SECS = 60; // ping every 60s
 
 const USE_CSV = process.argv[2] == "csv";
 const LOG_FILE = resolve(`google_ping_24hr.${USE_CSV ? "csv" : "log"}`);
@@ -19,7 +20,7 @@ async function logToFile(rtt: number) {
   if (USE_CSV) {
     const time = new Date().toLocaleTimeString();
     const offset = (new Date()).getTime() / 1000;
-    await appendFile(LOG_FILE, `${time}, ${offset}, ${rtt}ms\n`);
+    await appendFile(LOG_FILE, `${time}, ${offset}, ${rtt}\n`);
   } else {
     const timestamp = new Date().toISOString();
     await appendFile(LOG_FILE, `[${timestamp}] RTT: ${rtt}ms\n`);
@@ -35,7 +36,7 @@ async function runFor24Hours() {
     await appendFile(LOG_FILE, 'Starting 24-hour ping test to www.google.com\n');
   }
 
-  const ping = spawn('ping', ['www.google.com']);
+  const ping = spawn('ping', ['www.google.com', '-i', SECS.toString()]);
   const rl = createInterface({
     input: ping.stdout,
     crlfDelay: Infinity,
