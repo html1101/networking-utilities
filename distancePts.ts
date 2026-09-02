@@ -4,6 +4,8 @@ import { resolve4 } from 'node:dns/promises';
 
 const execFileAsync = promisify(execFile);
 
+const JUST_DATA = process.argv[2] == "data";
+
 function getHostname(urlOrHost: string): string {
   try {
     if (urlOrHost.includes('://')) {
@@ -95,7 +97,12 @@ const printInfo = async (loc: {lat: number, long: number}, host: string, result:
   let dis = getDistanceFromLatLonInKm(loc, { lat, long });
   let toMi = toMiles(dis);
 
-  console.log(`\tLocation: ${city}, ${country}\n\tDistance: ${toMi.toFixed(3)}mi\n\tCoords: (${lat}, ${long})\n\tRTT: ${result.average.toFixed(5)}ms`);
+  if(JUST_DATA) {
+    // distance, rtt
+    console.log(`${toMi.toFixed(3)}, ${result.average.toFixed(5)}`);
+  } else {
+    console.log(`\tLocation: ${city}, ${country}\n\tDistance: ${toMi.toFixed(3)}mi\n\tCoords: (${lat}, ${long})\n\tRTT: ${result.average.toFixed(5)}ms`);
+  }
 }
 
 async function runPings() {
